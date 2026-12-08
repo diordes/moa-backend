@@ -11,7 +11,16 @@ from http.server import BaseHTTPRequestHandler
 # ============================================================
 # HELPERS
 # ============================================================
-def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
+def build_messages(history, prompt):
+    msgs = []
+    for h in (history or [])[-6:]:
+        msgs.append({"role": "user", "content": h["user"]})
+        msgs.append({"role": "assistant", "content": h["assistant"]})
+    msgs.append({"role": "user", "content": prompt})
+    return msgs
+
+
+def call_openai_compat(api_key, base_url, model, prompt, temp=0.7, history=None):
     import urllib.request
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -19,7 +28,7 @@ def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
     }
     body = json.dumps({
         "model": model,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": build_messages(history, prompt),
         "temperature": temp,
         "max_tokens": 2048,
     }).encode()
@@ -32,11 +41,19 @@ def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
         return f"[Error: {e}]"
 
 
-def call_gemini(api_key, model, prompt, temp=0.7):
+def call_gemini(api_key, model, prompt, temp=0.7, history=None):
     import urllib.request
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = json.dumps({
-        "contents": [{"parts": [{"text": prompt}]}],
+        contents_arr = []
+    for h in (history or [])[-6:]:
+        contents_arr.append({"role": "user", "parts": [{"text": h["user"]}]})
+        contents_arr.append({"role": "model", "parts": [{"text": h["assistant"]}]})
+    contents_arr.append({"role": "user", "parts": [{"text": prompt}]})
+    _x = contents_arr  # used below
+    body = None  # reset
+    body = json.dumps({
+        "contents": contents_arr,
         "generationConfig": {"temperature": temp, "maxOutputTokens": 2048}
     }).encode()
     headers = {"Content-Type": "application/json"}
@@ -49,7 +66,7 @@ def call_gemini(api_key, model, prompt, temp=0.7):
         return f"[Error Gemini: {e}]"
 
 
-def call_claude(api_key, model, prompt, temp=0.7):
+def call_claude(api_key, model, prompt, temp=0.7, history=None):
     import urllib.request
     url = "https://api.anthropic.com/v1/messages"
     headers = {
@@ -61,7 +78,7 @@ def call_claude(api_key, model, prompt, temp=0.7):
         "model": model,
         "max_tokens": 2048,
         "temperature": temp,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": build_messages(history, prompt),
     }).encode()
     req = urllib.request.Request(url, data=body, headers=headers)
     try:
@@ -145,16 +162,16 @@ def select_team(complexity, available):
         return {"models": team or list(keys_set)[:3], "rounds": 2, "aggregate": True, "aggregator": agg}
 
 
-def call_one(key, prompt, keys, temp=0.7):
+def call_one(key, prompt, keys, temp=0.7, history=None):
     info = CATALEG[key]
     start = time.time()
     if info["provider"] in ("groq", "openai", "xai"):
         api_key = keys.get({"groq": "groq", "openai": "openai", "xai": "xai"}[info["provider"]])
-        result = call_openai_compat(api_key, info["base"], info["model"], prompt, temp)
+        result = call_openai_compat(api_key, info["base"], info["model"], prompt, temp, history)
     elif info["provider"] == "gemini":
-        result = call_gemini(keys["gemini"], info["model"], prompt, temp)
+        result = call_gemini(keys["gemini"], info["model"], prompt, temp, history)
     elif info["provider"] == "anthropic":
-        result = call_claude(keys["claude"], info["model"], prompt, temp)
+        result = call_claude(keys["claude"], info["model"], prompt, temp, history)
     else:
         result = "[?]"
     return {"key": key, "icon": info["icon"], "nom": info["nom"], "response": result, "time": round(time.time() - start, 1)}
@@ -181,6 +198,7 @@ class handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         prompt = body.get("prompt", "")
         keys = body.get("keys", {})
+        history = body.get("history", [])
 
         def sse(data):
             self.wfile.write(f"data: {json.dumps(data)}\n\n".encode())
@@ -204,7 +222,7 @@ class handler(BaseHTTPRequestHandler):
             # Round 1
             results = []
             with ThreadPoolExecutor(max_workers=len(models)) as ex:
-                futures = {ex.submit(call_one, m, prompt, keys): i for i, m in enumerate(models)}
+                futures = {ex.submit(call_one, md, prompt, keys, 0.7, history): i for i, md in enumerate(models)}
                 for future in as_completed(futures):
                     idx = futures[future]
                     result = future.result()
