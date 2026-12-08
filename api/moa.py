@@ -34,7 +34,7 @@ def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
 
 def call_gemini(api_key, model, prompt, temp=0.7):
     import urllib.request
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1/models/{model}:generateContent?key={api_key}"
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": temp, "maxOutputTokens": 2048}
