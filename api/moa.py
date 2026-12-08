@@ -103,6 +103,9 @@ def get_available(keys):
 def classify(keys, prompt):
     if not keys.get("groq"):
         return "mitjana"
+    # Preguntes curtes = simple
+    if len(prompt.split()) < 12:
+        return "simple"
     result = call_openai_compat(
         keys["groq"], "https://api.groq.com/openai/v1", "qwen/qwen3.6-27b",
         f'Classifica en UNA paraula: simple, mitjana o complexa.\n- simple: fets, definicions\n- mitjana: explicacions, comparacions\n- complexa: estrategia, analisi profunda\n\nPregunta: "{prompt}"\n\nCategoria:',
