@@ -34,7 +34,7 @@ def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
 
 def call_gemini(api_key, model, prompt, temp=0.7):
     import urllib.request
-    url = f"https://generativelanguage.googleapis.com/v1/models/{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": temp, "maxOutputTokens": 2048}
@@ -128,7 +128,7 @@ def select_team(complexity, available):
                 provs = [CATALEG[t]["provider"] for t in team]
                 if CATALEG[p]["provider"] not in provs:
                     team.append(p)
-        agg = "gemini-flash" if "gemini-flash" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
+        agg = "gpt-oss-120b" if "gpt-oss-120b" in keys_set else ("gemini-flash" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
         return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
     else:
         team = []
