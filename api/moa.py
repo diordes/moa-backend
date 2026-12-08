@@ -1,5 +1,5 @@
 """
-MoA Backend â Vercel Serverless Function
+MoA Backend — Vercel Serverless Function
 Crida les APIs de les IAs i retorna streaming SSE.
 Les API keys venen del frontend (localStorage de l'usuari).
 """
@@ -25,7 +25,7 @@ def call_openai_compat(api_key, base_url, model, prompt, temp=0.7):
     }).encode()
     req = urllib.request.Request(f"{base_url}/chat/completions", data=body, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read())
             return data["choices"][0]["message"]["content"]
     except Exception as e:
@@ -42,7 +42,7 @@ def call_gemini(api_key, model, prompt, temp=0.7):
     headers = {"Content-Type": "application/json"}
     req = urllib.request.Request(url, data=body, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read())
             return data["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
@@ -65,7 +65,7 @@ def call_claude(api_key, model, prompt, temp=0.7):
     }).encode()
     req = urllib.request.Request(url, data=body, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read())
             return data["content"][0]["text"]
     except Exception as e:
@@ -76,16 +76,16 @@ def call_claude(api_key, model, prompt, temp=0.7):
 # CATALEG
 # ============================================================
 CATALEG = {
-    "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "ð¦", "nom": "GPT-OSS 120B",    "tier": "gran"},
-    "qwen-27b":      {"provider": "groq",      "model": "qwen/qwen3.6-27b",             "base": "https://api.groq.com/openai/v1", "icon": "ð§ ", "nom": "Qwen 27B",        "tier": "mitja"},
-    "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "ð¬", "nom": "DeepSeek R1",     "tier": "gran"},
-    "gemini-flash":  {"provider": "gemini",    "model": "gemini-3.8-flash",              "icon": "â¨", "nom": "Gemini Flash",   "tier": "mitja"},
-    "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "â¨", "nom": "Gemini Pro",     "tier": "gran"},
-    "claude-opus":   {"provider": "anthropic", "model": "claude-opus-4-6",               "icon": "ð¤", "nom": "Claude Opus",    "tier": "premium"},
-    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-20250514",      "icon": "ð¤", "nom": "Claude Sonnet",  "tier": "gran"},
-    "gpt-4o":        {"provider": "openai",    "model": "gpt-4o",                        "base": "https://api.openai.com/v1", "icon": "ð¢", "nom": "GPT-4o",   "tier": "premium"},
-    "grok-3":        {"provider": "xai",       "model": "grok-3",                        "base": "https://api.x.ai/v1",       "icon": "ð´", "nom": "Grok 3",    "tier": "premium"},
-    "grok-mini":     {"provider": "xai",       "model": "grok-3-mini",                   "base": "https://api.x.ai/v1",       "icon": "ð´", "nom": "Grok Mini",  "tier": "mitja"},
+    "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "[G]", "nom": "GPT-OSS 120B",    "tier": "gran"},
+    "qwen-27b":      {"provider": "groq",      "model": "qwen/qwen3.6-27b",             "base": "https://api.groq.com/openai/v1", "icon": "[Q]", "nom": "Qwen 27B",        "tier": "mitja"},
+    "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "[D]", "nom": "DeepSeek R1",     "tier": "gran"},
+    "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.5-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
+    "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
+    "claude-opus":   {"provider": "anthropic", "model": "claude-opus-4-6",               "icon": "[C]", "nom": "Claude Opus",    "tier": "premium"},
+    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-20250514",      "icon": "[C]", "nom": "Claude Sonnet",  "tier": "gran"},
+    "gpt-4o":        {"provider": "openai",    "model": "gpt-4o",                        "base": "https://api.openai.com/v1", "icon": "[O]", "nom": "GPT-4o",   "tier": "premium"},
+    "grok-3":        {"provider": "xai",       "model": "grok-3",                        "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok 3",    "tier": "premium"},
+    "grok-mini":     {"provider": "xai",       "model": "grok-3-mini",                   "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok Mini",  "tier": "mitja"},
 }
 
 
@@ -213,7 +213,7 @@ class handler(BaseHTTPRequestHandler):
 
             # Round 2 (refinement) if complex
             if plan["rounds"] > 1:
-                sse({"type": "meta", "text": f"Ronda 2 â refinant..."})
+                sse({"type": "meta", "text": f"Ronda 2 — refinant..."})
                 items = [{"icon": CATALEG[m]["icon"], "name": CATALEG[m]["nom"], "status": "working"} for m in models]
                 sse({"type": "progress", "items": items})
 
