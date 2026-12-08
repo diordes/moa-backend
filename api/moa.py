@@ -82,7 +82,7 @@ CATALEG = {
     "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.5-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
     "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
     "claude-opus":   {"provider": "anthropic", "model": "claude-opus-4-6",               "icon": "[C]", "nom": "Claude Opus",    "tier": "premium"},
-    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-20250514",      "icon": "[C]", "nom": "Claude Sonnet",  "tier": "gran"},
+    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",      "icon": "[C]", "nom": "Claude Sonnet 4.5",  "tier": "gran"},
     "gpt-4o":        {"provider": "openai",    "model": "gpt-4o",                        "base": "https://api.openai.com/v1", "icon": "[O]", "nom": "GPT-4o",   "tier": "premium"},
     "grok-3":        {"provider": "xai",       "model": "grok-3",                        "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok 3",    "tier": "premium"},
     "grok-mini":     {"provider": "xai",       "model": "grok-3-mini",                   "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok Mini",  "tier": "mitja"},
