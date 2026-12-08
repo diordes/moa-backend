@@ -128,7 +128,8 @@ def select_team(complexity, available):
                 provs = [CATALEG[t]["provider"] for t in team]
                 if CATALEG[p]["provider"] not in provs:
                     team.append(p)
-        return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": team[0] if team else list(keys_set)[0]}
+        agg = "gemini-flash" if "gemini-flash" in keys_set else (team[0] if team else list(keys_set)[0])
+        return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
     else:
         team = []
         for p in ["gpt-oss-120b", "deepseek-r1", "gemini-flash", "claude-opus", "grok-3", "gemini-pro"]:
@@ -137,7 +138,7 @@ def select_team(complexity, available):
                 if CATALEG[p]["provider"] not in provs or len(team) < 3:
                     team.append(p)
         agg = team[0]
-        for pref in ["claude-opus", "deepseek-r1", "gpt-oss-120b"]:
+        for pref in ["gemini-flash", "claude-opus", "deepseek-r1"]:
             if pref in keys_set:
                 agg = pref
                 break
