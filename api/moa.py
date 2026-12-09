@@ -96,7 +96,7 @@ CATALEG = {
     "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "[G]", "nom": "GPT-OSS 120B",      "tier": "gran"},
     "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "[D]", "nom": "DeepSeek R1",       "tier": "gran"},
     # Gemini (pagament)
-    "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.5-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
+    "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.0-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
     "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
     # Claude (pagament)
     "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",    "icon": "[C]",  "nom": "Claude Sonnet 4.5", "tier": "gran"},
@@ -135,12 +135,12 @@ def select_team(complexity, available):
                 return {"models": [p], "rounds": 1, "aggregate": False}
         return {"models": list(keys_set)[:1], "rounds": 1, "aggregate": False}
     elif complexity == "mitjana":
-        # 2 IAs de pagament (Claude+Gemini) + Gemini agrega — ràpid i fiable
+        # 2 IAs de pagament (Claude+Gemini) + Claude agrega
         team = []
         for p in ["claude-sonnet", "gemini-flash"]:
             if p in keys_set:
                 team.append(p)
-        agg = "gemini-flash" if "gemini-flash" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
+        agg = "claude-sonnet" if "claude-sonnet" in keys_set else ("gemini-flash" if "gemini-flash" in keys_set else (team[0] if team else list(keys_set)[0]))
         return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
     else:
         # Complexa: 3 IAs (Claude+Gemini+Groq) + ronda 2 + Claude agrega
