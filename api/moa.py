@@ -76,6 +76,7 @@ def call_claude(api_key, model, prompt, temp=0.7, history=None):
         "model": model,
         "max_tokens": 2048,
         "temperature": temp,
+        "thinking": {"type": "disabled"},
         "messages": build_messages(history, prompt),
     }).encode()
     req = urllib.request.Request(url, data=body, headers=headers)
