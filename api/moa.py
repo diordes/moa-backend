@@ -91,16 +91,15 @@ def call_claude(api_key, model, prompt, temp=0.7, history=None):
 # CATALEG
 # ============================================================
 CATALEG = {
-    "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "[G]", "nom": "GPT-OSS 120B",    "tier": "gran"},
-    "qwen-27b":      {"provider": "groq",      "model": "qwen/qwen3.6-27b",             "base": "https://api.groq.com/openai/v1", "icon": "[Q]", "nom": "Qwen 27B",        "tier": "mitja"},
-    "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "[D]", "nom": "DeepSeek R1",     "tier": "gran"},
+    # Groq (gratis) — classificador + suport a complexa
+    "qwen-27b":      {"provider": "groq",      "model": "qwen/qwen3.6-27b",             "base": "https://api.groq.com/openai/v1", "icon": "[Q]", "nom": "Qwen 27B",          "tier": "mitja"},
+    "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "[G]", "nom": "GPT-OSS 120B",      "tier": "gran"},
+    "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "[D]", "nom": "DeepSeek R1",       "tier": "gran"},
+    # Gemini (pagament)
     "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.5-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
     "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
-    "claude-opus":   {"provider": "anthropic", "model": "claude-opus-4-6",               "icon": "[C]", "nom": "Claude Opus",    "tier": "premium"},
-    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",    "icon": "[C]", "nom": "Claude Sonnet 4.5",  "tier": "gran"},
-    "gpt-4o":        {"provider": "openai",    "model": "gpt-4o",                        "base": "https://api.openai.com/v1", "icon": "[O]", "nom": "GPT-4o",   "tier": "premium"},
-    "grok-3":        {"provider": "xai",       "model": "grok-3",                        "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok 3",    "tier": "premium"},
-    "grok-mini":     {"provider": "xai",       "model": "grok-3-mini",                   "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok Mini",  "tier": "mitja"},
+    # Claude (pagament)
+    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",    "icon": "[C]",  "nom": "Claude Sonnet 4.5", "tier": "gran"},
 }
 
 
@@ -110,8 +109,6 @@ def get_available(keys):
         if v["provider"] == "groq" and keys.get("groq"): available[k] = v
         elif v["provider"] == "gemini" and keys.get("gemini"): available[k] = v
         elif v["provider"] == "anthropic" and keys.get("claude"): available[k] = v
-        elif v["provider"] == "openai" and keys.get("openai"): available[k] = v
-        elif v["provider"] == "xai" and keys.get("xai"): available[k] = v
     return available
 
 
@@ -120,7 +117,7 @@ def classify(keys, prompt):
         return "mitjana"
     result = call_openai_compat(
         keys["groq"], "https://api.groq.com/openai/v1", "qwen/qwen3.6-27b",
-        f'Classifica en UNA sola paraula: simple, mitjana o complexa.\n- simple: fets, localitzacions, dates\n- mitjana: explicacions, comparacions\n- complexa: estrategia, analisi profunda\nPregunta: "{prompt}"\nCategoria:',
+        f'Classifica en UNA sola paraula: simple, mitjana o complexa.\n\n- simple: fets concrets, localitzacions, dates, definicions curtes, traduccions. Ex: "on es Barcelona", "quant fa 2+2", "qui va pintar la Mona Lisa"\n- mitjana: explicacions, comparacions, consells, resums. Ex: "explica la relativitat", "compara Python vs Java", "com funciona la fotosintesi"\n- complexa: estrategia, analisi profunda, multiples passos, debats. Ex: "dissenya un pla de negoci", "analitza pros i contres de la IA"\n\nPregunta: "{prompt}"\n\nCategoria:',
         temp=0
     )
     for cat in ["simple", "mitjana", "complexa"]:
@@ -132,39 +129,36 @@ def classify(keys, prompt):
 def select_team(complexity, available):
     keys_set = set(available.keys())
     if complexity == "simple":
-        for p in ["qwen-27b", "gemini-flash", "claude-sonnet"]:
+        # Una sola IA ràpida: Gemini > Qwen (Groq) > Claude
+        for p in ["gemini-flash", "qwen-27b", "claude-sonnet"]:
             if p in keys_set:
                 return {"models": [p], "rounds": 1, "aggregate": False}
         return {"models": list(keys_set)[:1], "rounds": 1, "aggregate": False}
     elif complexity == "mitjana":
+        # 2 IAs de pagament (Claude+Gemini) + Gemini agrega — ràpid i fiable
         team = []
-        for p in ["gpt-oss-120b", "gemini-flash", "grok-mini", "claude-sonnet"]:
-            if p in keys_set and len(team) < 4:
+        for p in ["claude-sonnet", "gemini-flash"]:
+            if p in keys_set:
+                team.append(p)
+        agg = "gemini-flash" if "gemini-flash" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
+        return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
+    else:
+        # Complexa: 3 IAs (Claude+Gemini+Groq) + ronda 2 + Claude agrega
+        team = []
+        for p in ["claude-sonnet", "gemini-flash", "gpt-oss-120b"]:
+            if p in keys_set and len(team) < 3:
                 provs = [CATALEG[t]["provider"] for t in team]
                 if CATALEG[p]["provider"] not in provs:
                     team.append(p)
-        agg = "grok-mini" if "grok-mini" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
-        return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
-    else:
-        team = []
-        for p in ["gpt-oss-120b", "deepseek-r1", "gemini-flash", "claude-opus", "grok-3", "gemini-pro"]:
-            if p in keys_set and len(team) < 5:
-                provs = [CATALEG[t]["provider"] for t in team]
-                if CATALEG[p]["provider"] not in provs or len(team) < 3:
-                    team.append(p)
-        agg = team[0]
-        for pref in ["gemini-flash", "claude-opus", "deepseek-r1"]:
-            if pref in keys_set:
-                agg = pref
-                break
+        agg = "claude-sonnet" if "claude-sonnet" in keys_set else ("gemini-flash" if "gemini-flash" in keys_set else (team[0] if team else list(keys_set)[0]))
         return {"models": team or list(keys_set)[:3], "rounds": 2, "aggregate": True, "aggregator": agg}
 
 
 def call_one(key, prompt, keys, temp=0.7, history=None):
     info = CATALEG[key]
     start = time.time()
-    if info["provider"] in ("groq", "openai", "xai"):
-        api_key = keys.get({"groq": "groq", "openai": "openai", "xai": "xai"}[info["provider"]])
+    if info["provider"] == "groq":
+        api_key = keys.get("groq")
         result = call_openai_compat(api_key, info["base"], info["model"], prompt, temp, history)
     elif info["provider"] == "gemini":
         result = call_gemini(keys["gemini"], info["model"], prompt, temp, history)
