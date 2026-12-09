@@ -143,7 +143,7 @@ def select_team(complexity, available):
                 provs = [CATALEG[t]["provider"] for t in team]
                 if CATALEG[p]["provider"] not in provs:
                     team.append(p)
-        agg = "gemini-flash" if "gemini-flash" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
+        agg = "grok-mini" if "grok-mini" in keys_set else ("claude-sonnet" if "claude-sonnet" in keys_set else (team[0] if team else list(keys_set)[0]))
         return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
     else:
         team = []
