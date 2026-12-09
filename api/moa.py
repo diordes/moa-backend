@@ -84,7 +84,43 @@ def call_claude(api_key, model, prompt, temp=0.7, history=None):
             data = json.loads(resp.read())
             return data["content"][0]["text"]
     except Exception as e:
-        return f"[Error Claude: {e}]"Mona Lisa"\n- mitjana: explicacions, comparacions, consells, resums. Ex: "explica la relativitat", "compara Python vs Java", "com funciona la fotosintesi"\n- complexa: estrategia, analisi profunda, multiples passos, debats. Ex: "dissenya un pla de negoci", "analitza pros i contres de la IA"\n\nPregunta: "{prompt}"\n\nCategoria:',
+        return f"[Error Claude: {e}]"
+
+
+# ============================================================
+# CATALEG
+# ============================================================
+CATALEG = {
+    "gpt-oss-120b":  {"provider": "groq",      "model": "openai/gpt-oss-120b",          "base": "https://api.groq.com/openai/v1", "icon": "[G]", "nom": "GPT-OSS 120B",    "tier": "gran"},
+    "qwen-27b":      {"provider": "groq",      "model": "qwen/qwen3.6-27b",             "base": "https://api.groq.com/openai/v1", "icon": "[Q]", "nom": "Qwen 27B",        "tier": "mitja"},
+    "deepseek-r1":   {"provider": "groq",      "model": "deepseek-r1-distill-llama-70b", "base": "https://api.groq.com/openai/v1", "icon": "[D]", "nom": "DeepSeek R1",     "tier": "gran"},
+    "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.5-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
+    "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
+    "claude-opus":   {"provider": "anthropic", "model": "claude-opus-4-6",               "icon": "[C]", "nom": "Claude Opus",    "tier": "premium"},
+    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",    "icon": "[C]", "nom": "Claude Sonnet 4.5",  "tier": "gran"},
+    "gpt-4o":        {"provider": "openai",    "model": "gpt-4o",                        "base": "https://api.openai.com/v1", "icon": "[O]", "nom": "GPT-4o",   "tier": "premium"},
+    "grok-3":        {"provider": "xai",       "model": "grok-3",                        "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok 3",    "tier": "premium"},
+    "grok-mini":     {"provider": "xai",       "model": "grok-3-mini",                   "base": "https://api.x.ai/v1",       "icon": "[X]", "nom": "Grok Mini",  "tier": "mitja"},
+}
+
+
+def get_available(keys):
+    available = {}
+    for k, v in CATALEG.items():
+        if v["provider"] == "groq" and keys.get("groq"): available[k] = v
+        elif v["provider"] == "gemini" and keys.get("gemini"): available[k] = v
+        elif v["provider"] == "anthropic" and keys.get("claude"): available[k] = v
+        elif v["provider"] == "openai" and keys.get("openai"): available[k] = v
+        elif v["provider"] == "xai" and keys.get("xai"): available[k] = v
+    return available
+
+
+def classify(keys, prompt):
+    if not keys.get("groq"):
+        return "mitjana"
+    result = call_openai_compat(
+        keys["groq"], "https://api.groq.com/openai/v1", "qwen/qwen3.6-27b",
+        f'Classifica en UNA sola paraula: simple, mitjana o complexa.\n- simple: fets, localitzacions, dates\n- mitjana: explicacions, comparacions\n- complexa: estrategia, analisi profunda\nPregunta: "{prompt}"\nCategoria:',
         temp=0
     )
     for cat in ["simple", "mitjana", "complexa"]:
