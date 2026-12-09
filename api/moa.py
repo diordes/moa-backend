@@ -99,7 +99,7 @@ CATALEG = {
     "gemini-flash":  {"provider": "gemini",    "model": "gemini-2.0-flash",              "icon": "[Gm]", "nom": "Gemini Flash",   "tier": "mitja"},
     "gemini-pro":    {"provider": "gemini",    "model": "gemini-2.5-pro",                "icon": "[Gm]", "nom": "Gemini Pro",     "tier": "gran"},
     # Claude (pagament)
-    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-4-5-20250929",    "icon": "[C]",  "nom": "Claude Sonnet 4.5", "tier": "gran"},
+    "claude-sonnet": {"provider": "anthropic", "model": "claude-sonnet-5-5",             "icon": "[C]",  "nom": "Claude Sonnet 5.5", "tier": "gran"},
 }
 
 
@@ -129,13 +129,11 @@ def classify(keys, prompt):
 def select_team(complexity, available):
     keys_set = set(available.keys())
     if complexity == "simple":
-        # Una sola IA ràpida: Gemini > Qwen (Groq) > Claude
         for p in ["gemini-flash", "qwen-27b", "claude-sonnet"]:
             if p in keys_set:
                 return {"models": [p], "rounds": 1, "aggregate": False}
         return {"models": list(keys_set)[:1], "rounds": 1, "aggregate": False}
     elif complexity == "mitjana":
-        # 2 IAs de pagament (Claude+Gemini) + Claude agrega
         team = []
         for p in ["claude-sonnet", "gemini-flash"]:
             if p in keys_set:
@@ -143,7 +141,6 @@ def select_team(complexity, available):
         agg = "claude-sonnet" if "claude-sonnet" in keys_set else ("gemini-flash" if "gemini-flash" in keys_set else (team[0] if team else list(keys_set)[0]))
         return {"models": team or list(keys_set)[:2], "rounds": 1, "aggregate": True, "aggregator": agg}
     else:
-        # Complexa: 3 IAs (Claude+Gemini+Groq) + ronda 2 + Claude agrega
         team = []
         for p in ["claude-sonnet", "gemini-flash", "gpt-oss-120b"]:
             if p in keys_set and len(team) < 3:
@@ -202,7 +199,6 @@ class handler(BaseHTTPRequestHandler):
                 sse({"type": "error", "message": "Cap API key configurada"})
                 return
 
-            # Classify
             complexity = classify(keys, prompt)
             plan = select_team(complexity, available)
             models = plan["models"]
@@ -210,7 +206,6 @@ class handler(BaseHTTPRequestHandler):
             items = [{"icon": CATALEG[m]["icon"], "name": CATALEG[m]["nom"], "status": "working"} for m in models]
             sse({"type": "progress", "items": items})
 
-            # Round 1
             results = []
             with ThreadPoolExecutor(max_workers=len(models)) as ex:
                 futures = {ex.submit(call_one, m, prompt, keys, 0.7, history): i for i, m in enumerate(models)}
@@ -222,7 +217,6 @@ class handler(BaseHTTPRequestHandler):
                     items[idx]["time"] = result["time"]
                     sse({"type": "progress", "items": items})
 
-            # Round 2 (refinement) if complex
             if plan["rounds"] > 1:
                 sse({"type": "meta", "text": f"Ronda 2 — refinant..."})
                 items = [{"icon": CATALEG[m]["icon"], "name": CATALEG[m]["nom"], "status": "working"} for m in models]
@@ -246,7 +240,6 @@ class handler(BaseHTTPRequestHandler):
                         sse({"type": "progress", "items": items})
                 results = refined
 
-            # Aggregate
             if plan.get("aggregate") and len(models) > 1:
                 sse({"type": "meta", "text": "Sintetitzant resposta final..."})
                 ctx = "\n\n".join(f"### {r['nom']}:\n{r['response']}" for r in results)
